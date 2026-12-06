@@ -23,4 +23,9 @@ function getKnowledgeCount(params) {
     return $cms().get(`/api/cms/helper/knowledge/count`, { params });
 }
 
-export { getKnowledgeList, getMenuGroups, getKnowledgeMenus, getKnowledgeCount };
+// 管理更新通识词条（标题、分类）
+function updateKnowledgeManage(id, data) {
+    return $cms().put(`/api/cms/manage/helper/knowledge/${id}`, data);
+}
+
+export { getKnowledgeList, getMenuGroups, getKnowledgeMenus, getKnowledgeCount, updateKnowledgeManage };

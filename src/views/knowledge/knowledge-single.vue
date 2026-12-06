@@ -102,6 +102,54 @@
             <span v-else>{{ $t("ui.common.wiki.noRelatedGuide") }}</span>
         </div>
         <wiki-robot-bottom v-if="isRobot" type="knowledge" :id="id"></wiki-robot-bottom>
+
+        <el-drawer
+            v-if="!isRobot"
+            v-model="manageVisible"
+            :title="$t('ui.knowledge.manageTitle')"
+            :size="manageDrawerWidth"
+            class="c-admin m-knowledge-manage-drawer"
+            append-to-body
+            :with-header="true"
+            :close-on-click-modal="true"
+        >
+            <div class="c-admin-wrapper m-knowledge-manage-wrapper">
+                <el-divider content-position="left">{{ $t("ui.knowledge.manageCategoryLabel") }}</el-divider>
+                <el-radio-group v-model="manageForm.type" class="c-admin-status m-knowledge-manage-types">
+                    <el-radio-button
+                        v-for="item in knowledgeTypes"
+                        :key="item.name"
+                        :value="item.name"
+                    >
+                        {{ item.label || item.name }}
+                    </el-radio-button>
+                </el-radio-group>
+
+                <el-divider content-position="left">{{ $t("ui.knowledge.manageMetaLabel") }}</el-divider>
+                <div class="m-knowledge-manage-title">
+                    <el-input
+                        v-model.trim="manageForm.name"
+                        :placeholder="$t('ui.knowledge.manageNamePlaceholder')"
+                        clearable
+                        @keydown.enter.prevent="submitManageForm"
+                    >
+                        <template #prepend>
+                            <span>{{ $t("ui.knowledge.manageNameLabel") }}</span>
+                        </template>
+                    </el-input>
+                </div>
+            </div>
+            <template #footer>
+                <div class="c-admin-buttons">
+                    <el-button type="primary" :loading="manageSaving" @click="submitManageForm">
+                        {{ $t("ui.knowledge.manageSubmit") }}
+                    </el-button>
+                    <el-button plain @click="closeManagePanel" :disabled="manageSaving">
+                        {{ $t("ui.common.actions.cancel") }}
+                    </el-button>
+                </div>
+            </template>
+        </el-drawer>
     </div>
 </template>
 
@@ -121,7 +169,7 @@ import SingleComment from "@jx3box/jx3box-ui/src/single/Comment.vue";
 import Thx from "@jx3box/jx3box-ui/src/single/Thx.vue";
 import wikiRobotBottom from "@/components/common/wiki-robot-bottom.vue";
 import WikiDetailNotice from "@/components/common/wiki-detail-notice.vue";
-import { getKnowledgeMenus } from "@/service/knowledge.js";
+import { getKnowledgeMenus, updateKnowledgeManage } from "@/service/knowledge.js";
 import AsyncState from "@/components/common/async-state.vue";
 import { createLatestRequestGuard } from "@/utils/latest-request";
 import { createArticleReadyTracker } from "@/utils/article-ready";
@@ -144,7 +192,14 @@ export default {
             savingRead: false,
             loading: false,
             data: "",
+            knowledgeTypes: [],
             knowledgeTypeMap: {},
+            manageVisible: false,
+            manageSaving: false,
+            manageForm: {
+                name: "",
+                type: "",
+            },
             loadError: false,
             requestGuard: createLatestRequestGuard(),
             typesRequestGuard: createLatestRequestGuard(),
@@ -209,6 +264,9 @@ export default {
         },
         isEditor: function () {
             return User.isEditor();
+        },
+        manageDrawerWidth() {
+            return typeof window !== "undefined" && window.innerWidth > 768 ? "500px" : "100%";
         },
         routeDataKey() {
             return `${this.id || ""}:${this.$route.params.post_id || ""}`;
@@ -293,15 +351,73 @@ export default {
             try {
                 const res = await getKnowledgeMenus();
                 if (!this.typesRequestGuard.isCurrent(token)) return;
-                const list = res?.data?.data || [];
-                this.knowledgeTypeMap = list.reduce((acc, item) => {
-                    if (!item?.name) return acc;
+                const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+                this.knowledgeTypes = list.filter((item) => Boolean(item?.name));
+                this.knowledgeTypeMap = this.knowledgeTypes.reduce((acc, item) => {
                     acc[item.name] = item.label || item.name;
                     return acc;
                 }, {});
             } catch (e) {
                 if (!this.typesRequestGuard.isCurrent(token)) return;
+                console.error("[knowledge] loadKnowledgeTypes failed", e);
+                this.knowledgeTypes = [];
                 this.knowledgeTypeMap = {};
+            }
+        },
+        async openManagePanel() {
+            if (this.isRobot || !this.data?.source?.id) {
+                return;
+            }
+            if (!this.knowledgeTypes.length) {
+                await this.loadKnowledgeTypes();
+            }
+            this.manageForm = {
+                name: String(this.data?.source?.name ?? "").trim(),
+                type: String(this.data?.source?.type ?? "").trim(),
+            };
+            this.manageVisible = true;
+        },
+        closeManagePanel() {
+            this.manageVisible = false;
+        },
+        async submitManageForm() {
+            if (this.manageSaving || !this.id) return;
+
+            const name = String(this.manageForm?.name ?? "").trim();
+            const type = String(this.manageForm?.type ?? "").trim();
+            if (!name) {
+                this.$message.warning(this.$t("ui.knowledge.manageNameRequired"));
+                return;
+            }
+            if (!type) {
+                this.$message.warning(this.$t("ui.knowledge.manageCategoryRequired"));
+                return;
+            }
+
+            const currentName = String(this.data?.source?.name ?? "").trim();
+            const currentType = String(this.data?.source?.type ?? "").trim();
+            if (name === currentName && type === currentType) {
+                this.closeManagePanel();
+                return;
+            }
+
+            this.manageSaving = true;
+            try {
+                await updateKnowledgeManage(this.id, { name, type });
+                if (this.data?.source) {
+                    this.data.source.name = name;
+                    this.data.source.type = type;
+                    this.data.source.label = this.knowledgeTypeMap[type] ?? type;
+                }
+                document.title = name + this.$t("pages.common.appendTitle");
+                bus.emit("knowledgeUpdated", { id: Number(this.id), name, type });
+                this.$message.success(this.$t("ui.knowledge.manageSaveSuccess"));
+                this.closeManagePanel();
+            } catch (e) {
+                console.error("[knowledge] updateKnowledgeManage failed", e);
+                this.$message.error(e?.response?.data?.msg || this.$t("ui.knowledge.manageSaveFailed"));
+            } finally {
+                this.manageSaving = false;
             }
         },
         handleWikiPush() {
@@ -314,6 +430,7 @@ export default {
     },
     beforeUnmount() {
         bus.off("openWikiPush", this.handleWikiPush);
+        bus.off("openKnowledgeManage", this.openManagePanel);
         this.requestGuard.invalidate();
         this.typesRequestGuard.invalidate();
         this.articleReadyTracker.cancel();
@@ -321,6 +438,7 @@ export default {
     mounted() {
         this.loadKnowledgeTypes();
         bus.on("openWikiPush", this.handleWikiPush);
+        bus.on("openKnowledgeManage", this.openManagePanel);
     },
     watch: {
         routeDataKey: {

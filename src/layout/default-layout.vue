@@ -33,6 +33,13 @@
                         <template #dropdown>
                             <el-dropdown-menu>
                                 <el-dropdown-item
+                                    icon="Setting"
+                                    command="manageKnowledge"
+                                    v-if="canManageKnowledge"
+                                >
+                                    <span>{{ $t("ui.knowledge.manageEntry") }}</span>
+                                </el-dropdown-item>
+                                <el-dropdown-item
                                     icon="Upload"
                                     command="designTask"
                                     v-if="hasPermission('push_banner')"
@@ -141,6 +148,11 @@ export default {
             default: "",
         },
     },
+    data() {
+        return {
+            authVersion: 0,
+        };
+    },
     computed: {
         computedRoot: function () {
             return this.root ? this.root : this.slug;
@@ -148,8 +160,19 @@ export default {
         pageName: function () {
             return this.$route.name;
         },
+        isSuperAdmin() {
+            void this.authVersion;
+            return Number(User.getInfo()?.group ?? 0) >= 512;
+        },
+        canManageKnowledge() {
+            void this.authVersion;
+            return this.slug === "knowledge" && (this.isSuperAdmin || this.hasPermission("manage_knowledge"));
+        },
         showAdmin() {
-            return !isMiniProgram() && !isApp() && this.$route.name === "view" && User.isEditor();
+            void this.authVersion;
+            if (this.$route.name !== "view") return false;
+            if (this.isSuperAdmin) return !isMiniProgram();
+            return !isMiniProgram() && !isApp() && (User.isEditor() || this.canManageKnowledge);
         },
         logo() {
             const key = this.icon || this.slug;
@@ -159,12 +182,29 @@ export default {
             return `${"p-" + this.slug + '-' + this.$route.name + ' p-' + this.slug}`;
         }
     },
+    mounted() {
+        window.addEventListener("setItemEvent", this.syncAuthState);
+        window.addEventListener("storage", this.syncAuthState);
+        window.addEventListener("focus", this.syncAuthState);
+    },
+    beforeUnmount() {
+        window.removeEventListener("setItemEvent", this.syncAuthState);
+        window.removeEventListener("storage", this.syncAuthState);
+        window.removeEventListener("focus", this.syncAuthState);
+    },
     methods: {
+        syncAuthState() {
+            this.authVersion += 1;
+        },
         hasPermission(permission) {
-            return User.hasPermission(permission);
+            void this.authVersion;
+            return this.isSuperAdmin || User.hasPermission(permission);
         },
         handleCommand(command) {
             this[command]();
+        },
+        manageKnowledge() {
+            bus.emit("openKnowledgeManage", true);
         },
         designTask() {
             bus.emit("openWikiPush", true);

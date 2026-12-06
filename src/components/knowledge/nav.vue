@@ -63,6 +63,7 @@
 <script>
 import { getKnowledgeMenus, getKnowledgeCount, getKnowledgeList } from "@/service/knowledge.js";
 import { reading, loadReading } from "@/store/knowledge-reading";
+import bus from "@/store/bus";
 import User from "@jx3box/jx3box-common/js/user";
 import { CaretRight } from "@element-plus/icons-vue";
 
@@ -150,7 +151,14 @@ export default {
     },
     created() {
         this.loadKnowledge();
-        loadReading().catch(() => this.$message.error(this.$t('ui.knowledge.readLoadFailed')));
+        bus.on("knowledgeUpdated", this.loadKnowledge);
+        loadReading().catch((err) => {
+            console.error("[knowledge] loadReading failed", err);
+            this.$message.error(this.$t("ui.knowledge.readLoadFailed"));
+        });
+    },
+    beforeUnmount() {
+        bus.off("knowledgeUpdated", this.loadKnowledge);
     },
 };
 </script>
