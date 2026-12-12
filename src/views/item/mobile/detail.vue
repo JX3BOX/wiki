@@ -13,6 +13,10 @@
                 </div>
                 <div class="m-meta">
                     <div class="u-meta-item">{{ item_bind(source.BindType) }}</div>
+                    <div class="u-meta-item" v-if="bagSize">
+                        <span class="u-meta-label">背包大小</span>
+                        <span>{{ bagSize }}</span>
+                    </div>
                     <div class="u-meta-item" v-if="source.MaxExistAmount">
                         <span class="u-meta-label">最大拥有数</span>
                         <span>{{ source.MaxExistAmount }}</span>
@@ -291,6 +295,13 @@ export default {
         },
         isFav() {
             return this.favItemList.some((item) => item.post_id === this.id);
+        },
+        bagSize() {
+            if (!this.source) return 0;
+            const isTrinket = this.source.Source === "trinket" || String(this.source.id || "").startsWith("8_");
+            if (!isTrinket || Number(this.source.SubType) !== 12) return 0;
+            const size = Number(this.source.MaxDurability);
+            return Number.isFinite(size) && size > 0 ? size : 0;
         },
     },
     methods: {

@@ -400,6 +400,7 @@ export default {
             mobile: "Mobile",
             sameEffect: "Same effect on both clients",
             materials: "Crafting materials",
+            bagSize: "Bag size",
             bindOnPickup: "Bind on pickup",
             tradeable: "Tradeable",
             buybackPrice: "Buyback price",

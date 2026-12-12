@@ -408,6 +408,7 @@ const zhTWOverrides = {
             specialEffect: "特殊屬性效果：",
             sameEffect: "兩個版本的屬性效果一致",
             materials: "製作材料",
+            bagSize: "背包大小",
             tradeable: "是否可交易",
             stackable: "是否可堆疊",
             maxCount: "持有上限",

@@ -400,6 +400,7 @@ export default {
             mobile: "无界",
             sameEffect: "属性效果双端一致",
             materials: "制作原料",
+            bagSize: "背包大小",
             bindOnPickup: "拾取绑定",
             tradeable: "可否交易",
             buybackPrice: "回购价格",

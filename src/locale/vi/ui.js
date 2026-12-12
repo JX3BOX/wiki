@@ -400,6 +400,7 @@ export default {
             mobile: "Bản di động",
             sameEffect: "Hiệu ứng giống nhau trên hai bản",
             materials: "Nguyên liệu chế tạo",
+            bagSize: "Kích thước túi",
             bindOnPickup: "Khóa khi nhặt",
             tradeable: "Có thể giao dịch",
             buybackPrice: "Giá bán lại",

@@ -57,6 +57,7 @@
                         v-if="Number(source.EquipmentRating)"
                         class="u-equipment-rating u-orange"
                     >{{ $t("ui.item.detail.equipmentScore") }}{{ source.EquipmentRating }}</div>
+                    <div v-if="bagSize" class="u-bag-size">{{ $t("ui.item.detail.bagSize") }}：{{ bagSize }}</div>
                 </div>
                 <div class="u-line">
                     <!-- 需要等级 -->
@@ -249,6 +250,10 @@
                         </div>
                         <!-- 其余属性 -->
                         <ul class="m-other-fields">
+                            <li class="m-other-field" v-if="bagSize">
+                                <span class="u-label">{{ $t("ui.item.detail.bagSize") }}</span>
+                                <span class="u-value">{{ bagSize }}</span>
+                            </li>
                             <li class="m-other-field">
                                 <span class="u-label">{{ $t("ui.item.detail.bindOnPickup") }}</span>
                                 <span class="u-value">{{ itemBindLabel(source.BindType) }}</span>
@@ -627,6 +632,13 @@ export default {
         },
         orange_wujie_attribute() {
             return this.source?.attributes?.filter((item) => item.color == "orange" && item.is_mobile) || [];
+        },
+        bagSize() {
+            if (!this.source) return 0;
+            const isTrinket = this.source.Source === "trinket" || String(this.source.id || "").startsWith("8_");
+            if (!isTrinket || Number(this.source.SubType) !== 12) return 0;
+            const size = Number(this.source.MaxDurability);
+            return Number.isFinite(size) && size > 0 ? size : 0;
         },
         routeDataKey() {
             return `${this.id || ""}:${this.post_id || ""}:${this.client || ""}`;
