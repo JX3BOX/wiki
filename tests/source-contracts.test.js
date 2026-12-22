@@ -36,6 +36,12 @@ test("通识分类列表不会把子列表解析成自身并递归挂载", async
     assert.doesNotMatch(source, /<knowledgeList\b/);
 });
 
+test("通识详情按条目 ID 重新挂载讨论组件", async () => {
+    const source = await readSource("src/views/knowledge/knowledge-single.vue");
+
+    assert.match(source, /<SingleComment\b(?=[^>]*\s:key="id")(?=[^>]*\s:id="id")[^>]*>/);
+});
+
 test("通识列表卡片在手机窄屏保持标题与元信息列对齐", async () => {
     const item = await readSource("src/components/knowledge/list-item.vue");
     const itemStyles = await readSource("src/assets/css/knowledge/item.less");

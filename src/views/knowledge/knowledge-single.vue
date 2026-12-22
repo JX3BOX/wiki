@@ -87,7 +87,7 @@
                         <span class="u-txt">{{ $t("ui.common.wiki.discussion") }}</span>
                     </template>
                     <template #body>
-                        <SingleComment :id="id" category="knowledge" />
+                        <SingleComment :key="id" :id="id" category="knowledge" />
                     </template>
                 </WikiPanel>
             </template>
